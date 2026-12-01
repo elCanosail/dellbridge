@@ -14,6 +14,10 @@
 set -uo pipefail
 
 APP="${DELLBRIDGE_APP:-/Applications/DellBridge.app}"
+if [[ ! -d "$APP" ]]; then
+  # La app puede vivir en un dist/ del repo: se busca antes de darla por ausente.
+  APP="$(mdfind "kMDItemFSName == 'DellBridge.app'" 2>/dev/null | head -1)"
+fi
 LOG="${DELLBRIDGE_LOG:-/tmp/dellbridge-media.log}"
 
 echo "== sistema"
@@ -29,6 +33,14 @@ if [[ -d "$APP" ]]; then
   /usr/sbin/spctl -a -vv "$APP" 2>&1 | sed -n '1,4p'
 else
   echo "no está en $APP (usa DELLBRIDGE_APP=/otra/ruta)"
+fi
+echo
+
+echo "== arranque automático"
+if launchctl print "gui/$(id -u)/es.elcanosail.dellbridge" >/dev/null 2>&1; then
+  launchctl print "gui/$(id -u)/es.elcanosail.dellbridge" 2>/dev/null | grep -E "^\s*(state|pid) " | head -3
+else
+  echo "sin LaunchAgent: la app no arranca sola al iniciar sesión (scripts/install-login-item.sh)"
 fi
 echo
 
