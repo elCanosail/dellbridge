@@ -17,6 +17,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var audioListener: AudioObjectPropertyListenerBlock?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Una sola instancia. El LaunchAgent lanza el binario y `open` lanza el
+        // bundle: con los dos caminos conviven dos procesos y aparecen dos
+        // iconos en la barra. Sobrevive el de menor PID; el resto se cierra.
+        if let bundleID = Bundle.main.bundleIdentifier {
+            let me = ProcessInfo.processInfo.processIdentifier
+            let duplicated = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+                .contains { $0.processIdentifier != me && $0.processIdentifier < me }
+            if duplicated {
+                NSApp.terminate(nil)
+                return
+            }
+        }
+
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = makeStatusImage()
         statusItem.button?.imagePosition = .imageOnly
