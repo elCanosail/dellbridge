@@ -58,6 +58,21 @@ brew install --cask elcanosail/tap/dellbridge
   Docks and hubs frequently drop DDC/CI and are not supported yet.
 - DDC/CI enabled in the monitor OSD: **Others → DDC/CI → On**.
 
+### Start at login
+
+DellBridge is a menu bar app with no Dock icon, so nothing reminds you it is not
+running. Register it once:
+
+```bash
+bash scripts/install-login-item.sh /Applications/DellBridge.app
+```
+
+That installs a LaunchAgent that starts the app at login and restarts it only if
+it crashes — quitting from the menu stays quit. Undo with `--uninstall`.
+
+Skipping this is the most common reason for "the keys stopped working after the
+macOS update": the update rebooted the Mac and the app never came back.
+
 ## Usage
 
 Menu bar: brightness ±10, input USB-C/HDMI 1/HDMI 2, refresh, quit.
@@ -73,6 +88,22 @@ dellctl input usb-c
 
 `dellctl packet get 10` prints the raw MCCS request, which is useful when
 debugging a monitor that does not answer.
+
+## Troubleshooting
+
+If the brightness or volume keys do nothing, read
+[docs/troubleshooting.md](docs/troubleshooting.md) — or run the collector and
+attach its output to an issue:
+
+```bash
+bash scripts/diagnose.sh
+```
+
+It prints the macOS version, the app's signature and Gatekeeper verdict, whether
+the process is alive, the displays it sees, and the last 30 lines of
+`/tmp/dellbridge-media.log`. That log already distinguishes the three possible
+causes: no permission (`start trusted=false`), keys arriving but DDC failing
+(`keyDown keycode=144` with no change), or the app not running at all.
 
 ## Status
 

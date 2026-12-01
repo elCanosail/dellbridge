@@ -29,10 +29,31 @@ shipping build; target-display selection remains for a later slice.
   exposes `Enable Accessibility…` and `Retry media keys` in the menu, and
   reports whether the tap is active.
 
+## Post-update outage, 2026-12-01
+
+After upgrading to macOS 27.2.1 the keys did nothing. The code was not at fault:
+the app was simply **not running**. It was a `dist/` build launched by hand, it
+has no Dock icon, and nothing registered it to start at login — the update
+rebooted the Mac and that was the end of it. Relaunching it restored both
+brightness and volume immediately.
+
+Lesson, now encoded in `scripts/install-login-item.sh` and
+[docs/troubleshooting.md](../troubleshooting.md): the first question about a
+silent menu bar app is whether the process is alive, and the log answers
+everything else.
+
+The DDC path itself survived the update on this host: display resolution over
+`IODisplayLocation` + `IOMobileFramebuffer` still matched with the monitor at
+6016×3384. That is evidence, not a guarantee — Apple has moved this tree before
+and the EDID-based fallback stays on the roadmap.
+
 ## Not implemented yet
 
 - Target display selection by pointer/fixed display (M2 currently uses the first
   external display).
+- Login item inside the app (`SMAppService.mainApp`) so users do not need the
+  LaunchAgent script. M4 owns signing and distribution; the script covers the
+  gap until a signed build exists.
 - Unit tests for the key-code parsing (needs a small pure parser extracted from
   the event tap).
 - Hardware matrix for mute behavior across Dell models (S2725QC mute VCP is
@@ -58,3 +79,4 @@ shipping build; target-display selection remains for a later slice.
 | 2026-10-20 | MacBook M4 | macOS | Brightness keys change the S2725QC. `/tmp/dellbridge-media.log` shows `keyDown keycode=144/145`; the `NX_SYSDEFINED` path arrives with subtype 7 and is ignored. | commit `0e8615b` |
 | 2026-10-20 | MacBook M4 | macOS | Volume down/up/mute and native MacBook fallback validated by user; `VCP 0x62` works, `VCP 0x8D` mute write is a no-op. | commits `d6a2088`…`b6457aa` |
 | 2026-10-20 | MacBook M4 | macOS | Clicks no longer change volume: non-media `NX_SYSDEFINED data1=1` events are rejected; user confirmed Safari/status-icon clicks are clean. | commit `4d2ebec` |
+| 2026-12-01 | MacBook Apple Silicon | **27.2.1 (26B131)** | Brightness up/down confirmed working on the S2725QC after the update. Log: `start trusted=true`, `hid tap=true`, `tap created hid=true enabled=true`, `keyDown keycode=144/145`. | PR #2 |
