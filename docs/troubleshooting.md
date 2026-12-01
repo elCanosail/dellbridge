@@ -27,6 +27,20 @@ The script writes `~/Library/LaunchAgents/es.elcanosail.dellbridge.plist` with
 back if it crashes, but stays closed if you quit it from the menu. Undo with
 `--uninstall`.
 
+### Two icons in the menu bar
+
+Two processes. The LaunchAgent runs the binary and `open` runs the bundle, and
+each one adds its own status item. Since 0.2.0 the app keeps a single instance
+(lowest PID wins) and `LSMultipleInstancesProhibited` stops LaunchServices from
+opening a second copy of the bundle, but a binary launched twice by hand still
+needs cleaning:
+
+```bash
+launchctl bootout "gui/$(id -u)/es.elcanosail.dellbridge" 2>/dev/null
+pkill -f "DellBridge.app/Contents/MacOS/DellBridge"
+launchctl bootstrap "gui/$(id -u)" "$HOME/Library/LaunchAgents/es.elcanosail.dellbridge.plist"
+```
+
 ## 1. Read the app's own log
 
 `MediaKeyMonitor` writes every relevant decision to `/tmp/dellbridge-media.log`:
